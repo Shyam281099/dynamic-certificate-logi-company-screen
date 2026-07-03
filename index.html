@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Add Company — Certificate Logic Configuration (Functional Prototype)</title>
+<style>
+  :root{--ink:#1A2733;--accent:#2F6F7A;--accent2:#4A8C97;--rule:#D7DEE3;--soft:#F7F9FA;
+    --muted:#6B7780;--muted2:#8A949B;--blue:#5B8DEF;--blueb:#DCE8FB;--green:#2E9E5B;--greenb:#D8F3E2;
+    --pink:#E24C74;--pinkb:#FBD9E2;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Calibri,Arial,sans-serif;color:var(--ink);
+    background:linear-gradient(135deg,#7d919a,#aab7bd);min-height:100vh;display:flex;
+    align-items:center;justify-content:center;padding:28px}
+  .modal{width:1060px;max-width:100%;background:#fff;border-radius:16px;overflow:hidden;
+    box-shadow:0 20px 52px rgba(26,39,51,.26)}
+  .title{text-align:center;font-size:24px;font-weight:700;padding:20px 0 6px;position:relative}
+  .title .x{position:absolute;right:24px;top:20px;color:#9AA6AE;font-size:22px;cursor:pointer}
+  .steps{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 40px 16px;border-bottom:2px solid #EAEFF1}
+  .step{display:flex;flex-direction:column;align-items:center;flex:1;position:relative}
+  .step .c{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:18px;background:var(--blueb);color:var(--blue);z-index:1}
+  .step .l{margin-top:8px;font-size:13px;color:var(--muted)}
+  .step.done .c{background:var(--greenb);color:var(--green)}
+  .step.active .c{background:var(--pinkb);color:var(--pink);border:2px solid var(--pink)}
+  .step.active .l{color:var(--ink);font-weight:700}
+  .step:not(:last-child)::after{content:"";position:absolute;top:21px;left:50%;width:100%;height:0;
+    border-top:2px dashed #CBD5DD;z-index:0}
+  .step.done::after{border-color:#8FD3AC}
+  .body{padding:20px 40px 8px}
+  .body h2{margin:0;font-size:21px}
+  .body .sub{margin:5px 0 18px;font-size:13px;color:var(--muted)}
+  .lbl{font-size:12px;font-weight:700;letter-spacing:1.2px;color:#55626B;margin-bottom:6px}
+  .hint{font-size:12.5px;color:var(--muted2);margin:0 0 12px}
+  .opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--rule);background:var(--soft);
+    border-radius:8px;padding:11px 14px;margin-bottom:10px;cursor:pointer;transition:.15s}
+  .opt.sel{border:1.6px solid var(--accent2);background:#F2F8F8}
+  .opt input{margin:2px 0 0;width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+  .opt .t{font-size:14.5px;font-weight:600}
+  .opt .d{font-size:12px;color:var(--muted2);margin-top:2px}
+  .cond{border:1.4px dashed var(--accent2);background:#F2F8F8;border-left:6px solid var(--accent);
+    border-radius:10px;padding:16px 18px;margin-top:2px}
+  .cond[hidden]{display:none}
+  .tag{display:inline-block;background:#E3ECEE;color:var(--accent);font-size:11px;font-weight:700;
+    letter-spacing:.6px;border-radius:12px;padding:4px 12px;margin-bottom:12px}
+  .row{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+  .row label{display:block;font-size:14px;font-weight:700;margin-bottom:8px}
+  .inp{display:flex;align-items:center;border:1.4px solid var(--accent);border-radius:8px;padding:9px 14px;background:#fff;width:170px}
+  .inp input{border:0;outline:0;font-size:16px;font-weight:700;width:100%;color:var(--ink)}
+  .inp .u{color:var(--muted2)}
+  .note{font-size:12.5px;color:#55626B;line-height:1.5;flex:1;min-width:240px}
+  .note b{color:var(--accent)}
+  .warn{font-size:12.5px;color:#C13A61;font-weight:600;margin:6px 0 0}
+  .warn[hidden]{display:none}
+
+  /* eligibility */
+  .prev{border:1px solid var(--rule);background:#FBFCFC;border-radius:10px;padding:12px 16px;margin-top:18px;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+  .chip{background:#EAF1F2;color:var(--accent);font-size:12.5px;font-weight:600;border-radius:13px;padding:5px 14px}
+
+  /* learner preview panel */
+  .preview-wrap{margin:16px 0 4px;border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+  .preview-hd{background:#F3F7F8;padding:10px 16px;font-size:12px;font-weight:700;letter-spacing:1px;color:#55626B;border-bottom:1px solid var(--rule)}
+  .course{padding:16px 18px}
+  .course .cn{font-size:15px;font-weight:700;margin-bottom:10px}
+  .barwrap{position:relative;display:inline-block;width:100%}
+  .bar{height:14px;border-radius:8px;background:#E9EEF1;overflow:visible;position:relative;cursor:pointer}
+  .fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#4A8C97,#2F6F7A);width:60%;transition:width .3s}
+  .pct{font-size:12px;color:var(--muted);margin-top:6px}
+  /* tooltip */
+  .tip{position:absolute;left:0;bottom:26px;background:var(--ink);color:#fff;font-size:12.5px;line-height:1.45;
+    padding:10px 12px;border-radius:8px;max-width:420px;box-shadow:0 8px 20px rgba(0,0,0,.22);
+    opacity:0;visibility:hidden;transition:.15s;z-index:5}
+  .tip::after{content:"";position:absolute;left:26px;top:100%;border:7px solid transparent;border-top-color:var(--ink)}
+  .barwrap:hover .tip{opacity:1;visibility:visible}
+  .tip .calc{color:#9FD3DC;font-size:11.5px;margin-top:5px;display:block}
+  .msgbox{margin-top:12px;border:1px dashed var(--accent2);background:#F2F8F8;border-radius:8px;padding:10px 14px}
+  .msgbox .k{font-size:11px;font-weight:700;letter-spacing:.6px;color:#55626B}
+  .msgbox .m{font-size:13.5px;margin-top:4px}
+  .msgbox .calc{font-size:12px;color:var(--accent);font-weight:600;margin-top:4px}
+
+  .foot{display:flex;justify-content:space-between;align-items:center;padding:18px 40px 24px;border-top:2px solid #EAEFF1;margin-top:14px}
+  .foot .right{display:flex;gap:12px;align-items:center}
+  .btn{border:0;border-radius:10px;padding:11px 24px;font-size:14px;font-weight:600;cursor:pointer}
+  .cancel{background:var(--pinkb);color:var(--pink)}
+  .clear{background:#F7CBD6;color:#C13A61}
+  .save{background:var(--accent);color:#fff;font-weight:700}
+  .save:disabled{opacity:.5;cursor:not-allowed}
+  .next{background:var(--greenb);color:var(--green);font-weight:700}
+  .next:disabled{opacity:.5;cursor:not-allowed}
+  .saved{font-size:13px;color:var(--green);font-weight:600;opacity:0;transition:.2s}
+  .saved.show{opacity:1}
+</style>
+</head>
+<body>
+  <div class="modal">
+    <div class="title">Add Company<span class="x">&times;</span></div>
+
+    <div class="steps">
+      <div class="step done"><div class="c">1</div><div class="l">Step 1</div></div>
+      <div class="step"><div class="c">2</div><div class="l">Step 2</div></div>
+      <div class="step"><div class="c">3</div><div class="l">Step 3</div></div>
+      <div class="step"><div class="c">4</div><div class="l">Step 4</div></div>
+      <div class="step"><div class="c">5</div><div class="l">Step 5</div></div>
+      <div class="step"><div class="c">6</div><div class="l">Step 6</div></div>
+      <div class="step"><div class="c">7</div><div class="l">Step 7</div></div>
+      <div class="step active"><div class="c">8</div><div class="l">Step 8</div></div>
+      <div class="step"><div class="c">9</div><div class="l">Step 9</div></div>
+    </div>
+
+    <div class="body">
+      <h2>Certificate Logic Configuration</h2>
+      <div class="sub">Client-level setting &bull; Applies to the entire company account</div>
+
+      <div class="lbl">CERTIFICATION GENERATION TYPE</div>
+      <p class="hint">Select one or more activities that determine certificate eligibility. (Multi-select)</p>
+
+      <label class="opt" id="optVideo">
+        <input type="checkbox" id="cbVideo" checked/>
+        <span><span class="t">Video Course</span><span class="d">Certificate requires 100% video completion (fixed).</span></span></label>
+
+      <label class="opt" id="optTest">
+        <input type="checkbox" id="cbTest"/>
+        <span><span class="t">Practice Test</span><span class="d">Learner must meet the passing percentage (configured on the practice test). No threshold set here.</span></span></label>
+
+      <label class="opt" id="optLabs">
+        <input type="checkbox" id="cbLabs"/>
+        <span><span class="t">Labs Validation</span><span class="d">Learner must validate the required share of course labs. Selecting this reveals the threshold below.</span></span></label>
+
+      <!-- conditional: only when Labs selected -->
+      <div class="cond" id="labsPanel" hidden>
+        <span class="tag">APPEARS ONLY WHEN LABS VALIDATION IS SELECTED</span>
+        <div class="row">
+          <div>
+            <label>Labs Completion %</label>
+            <div class="inp"><input type="number" min="1" max="100" id="labsPct" value="70"/><span class="u">%</span></div>
+          </div>
+          <div class="note">
+            Share of course labs a learner must validate to satisfy the labs criterion.<br/>
+            Example: <span id="labsEg">70% of 100 labs = 70 labs</span>. Set to 100% to require all labs.<br/>
+            <b>Client-level only — applies to every certified course for this company.</b>
+          </div>
+        </div>
+      </div>
+
+      <p class="warn" id="warnNone" hidden>Select at least one certification activity.</p>
+
+      <!-- dynamic eligibility (only selected activities) -->
+      <div class="prev">
+        <span>Certificate generates when all selected criteria are met:</span>
+        <span id="chips"></span>
+      </div>
+
+      <!-- learner-facing progress bar preview with dynamic tooltip -->
+      <div class="preview-wrap">
+        <div class="preview-hd">LEARNER VIEW — COURSE PROGRESS BAR (hover the bar to see the tooltip)</div>
+        <div class="course">
+          <div class="cn">AWS Certified Solutions Architect</div>
+          <div class="barwrap">
+            <div class="bar"><div class="fill" id="fill"></div>
+              <div class="tip"><span id="tipMsg"></span><span class="calc" id="tipCalc"></span></div>
+            </div>
+          </div>
+          <div class="pct" id="pctLine">Progress 60%</div>
+
+          <div class="msgbox">
+            <div class="k">PROGRESS-BAR TOOLTIP (current configuration)</div>
+            <div class="m" id="boxMsg"></div>
+            <div class="calc" id="boxCalc"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <button class="btn cancel">Cancel</button>
+      <div class="right">
+        <span class="saved" id="savedMsg">&#10003; Certification logic saved</span>
+        <button class="btn clear" id="btnClear">Clear</button>
+        <button class="btn save" id="btnSave">Save Certification Logic</button>
+        <button class="btn next" id="btnNext">Next</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  var cbV=document.getElementById('cbVideo'),
+      cbT=document.getElementById('cbTest'),
+      cbL=document.getElementById('cbLabs'),
+      labsPanel=document.getElementById('labsPanel'),
+      labsPct=document.getElementById('labsPct'),
+      labsEg=document.getElementById('labsEg'),
+      chips=document.getElementById('chips'),
+      warnNone=document.getElementById('warnNone'),
+      tipMsg=document.getElementById('tipMsg'),
+      tipCalc=document.getElementById('tipCalc'),
+      boxMsg=document.getElementById('boxMsg'),
+      boxCalc=document.getElementById('boxCalc'),
+      btnNext=document.getElementById('btnNext'),
+      btnSave=document.getElementById('btnSave'),
+      savedMsg=document.getElementById('savedMsg'),
+      fill=document.getElementById('fill'),
+      pctLine=document.getElementById('pctLine');
+
+  function chip(t){ return '<span class="chip">'+t+'</span>'; }
+
+  // returns {msg, calc} for the current selection
+  function messages(v,t,l,pct){
+    var labsReq = 'the required Labs validations ('+pct+'% of labs)';
+    // single
+    if(v&&!t&&!l) return {msg:'Complete 100% of the video course to earn your certificate.',
+                          calc:'Progress = Video completion %.'};
+    if(!v&&t&&!l) return {msg:'Pass the Practice Test with the required passing percentage to earn your certificate.',
+                          calc:'Progress = Practice Test result %.'};
+    if(!v&&!t&&l) return {msg:'Complete '+labsReq+' to earn your certificate.',
+                          calc:'Progress = validated labs ÷ required labs × 100 (capped at 100%).'};
+    // pairs
+    if(v&&t&&!l) return {msg:'Complete the video course and pass the Practice Test to generate your certificate.',
+                         calc:'Progress = average of Video % and Practice Test %.'};
+    if(v&&!t&&l) return {msg:'Complete the video course and '+labsReq+' to generate your certificate.',
+                         calc:'Progress = average of Video % and Labs %.'};
+    if(!v&&t&&l) return {msg:'Pass the Practice Test and complete '+labsReq+' to generate your certificate.',
+                         calc:'Progress = average of Practice Test % and Labs %.'};
+    // all three
+    if(v&&t&&l) return {msg:'Complete the video course, pass the Practice Test, and complete '+labsReq+' to earn your certificate.',
+                        calc:'Progress = average of Video %, Practice Test %, and Labs %.'};
+    return {msg:'Select at least one certification activity.', calc:''};
+  }
+
+  function render(){
+    var v=cbV.checked, t=cbT.checked, l=cbL.checked;
+    var pct=Math.max(1,Math.min(100, parseInt(labsPct.value||'100',10)));
+
+    // selection styling
+    document.getElementById('optVideo').classList.toggle('sel',v);
+    document.getElementById('optTest').classList.toggle('sel',t);
+    document.getElementById('optLabs').classList.toggle('sel',l);
+
+    // 1) Labs % visible only when Labs checked
+    labsPanel.hidden = !l;
+    labsEg.textContent = pct+'% of 100 labs = '+Math.ceil(100*pct/100)+' labs';
+
+    // 2) bottom eligibility shows only selected activities
+    var c='';
+    if(v) c+=chip('Video = 100%');
+    if(t) c+=chip('Practice Test = Pass');
+    if(l) c+=chip('Labs ≥ '+pct+'%');
+    chips.innerHTML = c || '<span class="chip" style="background:#FBE0E6;color:#C13A61">Nothing selected</span>';
+
+    // none selected guard
+    var none = !(v||t||l);
+    warnNone.hidden = !none;
+    btnNext.disabled = none;
+    btnSave.disabled = none;
+    savedMsg.classList.remove('show'); // config changed since last save
+
+    // 3) dynamic tooltip message + calc
+    var m = messages(v,t,l,pct);
+    tipMsg.textContent = m.msg; tipCalc.textContent = m.calc;
+    boxMsg.textContent  = m.msg; boxCalc.textContent = m.calc;
+
+    // count-based demo fill (single=60, pair=45, triple=35, just illustrative)
+    var n=(v?1:0)+(t?1:0)+(l?1:0);
+    var demo = none?0:(n===1?60:n===2?45:35);
+    fill.style.width = demo+'%';
+    pctLine.textContent = none?'Progress —':('Progress '+demo+'%');
+  }
+
+  [cbV,cbT,cbL].forEach(function(cb){ cb.addEventListener('change',render); });
+  labsPct.addEventListener('input',render);
+  document.getElementById('btnClear').addEventListener('click',function(){
+    cbV.checked=false; cbT.checked=false; cbL.checked=false; labsPct.value=100; render();
+  });
+
+  btnSave.addEventListener('click',function(){
+    var v=cbV.checked,t=cbT.checked,l=cbL.checked;
+    var payload={
+      certificationTypes:[v?'Video Course':null,t?'Practice Test':null,l?'Labs Validation':null].filter(Boolean),
+      videoCompletion:v?100:null,
+      labsCompletionPct:l?Math.max(1,Math.min(100,parseInt(labsPct.value||'100',10))):null,
+      scope:'client'
+    };
+    console.log('Certification logic saved:', payload);
+    savedMsg.classList.add('show');
+    setTimeout(function(){ savedMsg.classList.remove('show'); }, 2600);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
